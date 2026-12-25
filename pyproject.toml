@@ -1,0 +1,25 @@
+[project]
+name = "manctimemcp"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Lose-Memory", email = "ziye6778@qq.com" }
+]
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastmcp>=4.2.11",
+]
+
+[project.scripts]
+manctimemcp = "manctimemcp:main"
+
+[build-system]
+requires = ["uv_build>=0.12.17,<0.13.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pyinstaller>=6.22.3",
+    "pytest>=9.2.0",
+]

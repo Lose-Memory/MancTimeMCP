@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[oc]
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+.venv/
+
+# Build artifacts
+build/
+dist/
+*.exe
+
+# Local configuration and personal data (never commit)
+config.toml
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+test-results/
+tmp/
+.tmp/
+
+# Session memory
+.remember/
