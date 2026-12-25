@@ -46,6 +46,7 @@ def title_expression(db, info, settings, rc, app_groups):
     blocked = {gid for gid, (name, _) in app_groups.items()
                if is_sensitive_app(name) or name.strip().casefold() in excluded}
     domains = settings.exclude_window_title_domains
+    keywords = settings.exclude_window_title_keywords
     known = set()
     denied = set()
 
@@ -76,11 +77,17 @@ def title_expression(db, info, settings, rc, app_groups):
 
     db.create_function("title_allowed", 2, permitted)
     value = "a.Name"
-    if domains:
+    if domains or keywords:
         browsers = {gid for gid, (name, _) in app_groups.items() if name.casefold() in BROWSERS}
 
-        def fallback(gid, aid, title):
-            if aid in known or gid not in browsers or not isinstance(title, str):
+        def filter_title(gid, aid, title):
+            if not isinstance(title, str):
+                return None
+            if keywords:
+                folded = title.casefold()
+                if any(keyword in folded for keyword in keywords):
+                    return None
+            if not domains or aid in known or gid not in browsers:
                 return title
             platform = platform_for(None, title)
             if platform:
@@ -92,6 +99,6 @@ def title_expression(db, info, settings, rc, app_groups):
                 return None
             return title
 
-        db.create_function("filter_site_title", 3, fallback)
-        value = "filter_site_title(a.GroupId,a.ActivityId,a.Name)"
+        db.create_function("filter_window_title", 3, filter_title)
+        value = "filter_window_title(a.GroupId,a.ActivityId,a.Name)"
     return f"CASE WHEN title_allowed(a.GroupId,a.ActivityId) THEN {value} END"

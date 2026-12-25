@@ -25,13 +25,14 @@ class Settings:
     include_window_titles: bool = False
     exclude_window_title_apps: tuple[str, ...] = ()
     exclude_window_title_domains: tuple[str, ...] = ()
+    exclude_window_title_keywords: tuple[str, ...] = ()
 
 
 def _exclusions(privacy: dict, key: str) -> tuple[str, ...]:
     values = privacy.get(key, [])
     if not isinstance(values, list) or any(not isinstance(v, str) or not v.strip() for v in values):
         raise ConfigError(f"privacy.{key} 必须是非空字符串组成的数组。")
-    if key == "exclude_window_title_apps":
+    if key != "exclude_window_title_domains":
         return tuple(v.strip().casefold() for v in values)
     domains = []
     for value in values:
@@ -100,4 +101,5 @@ def load_settings(config_file: Path | None = None) -> Settings:
         include_window_titles=include_window_titles,
         exclude_window_title_apps=_exclusions(privacy, "exclude_window_title_apps"),
         exclude_window_title_domains=_exclusions(privacy, "exclude_window_title_domains"),
+        exclude_window_title_keywords=_exclusions(privacy, "exclude_window_title_keywords"),
     )
