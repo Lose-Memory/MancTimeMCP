@@ -88,7 +88,7 @@ exclude_window_title_domains = ["youtube.com", "example.com"]
 exclude_window_title_keywords = ["Telegram", "私人聊天"]
 ```
 
-- 三个列表默认空，任一命中就隐藏标题。应用按 `get_application_usage` 返回的完整名称匹配，忽略大小写。填入 Google Chrome 会隐藏整个浏览器的标题。只想排除个别站点时可以填写域名和标题关键词。
+- 三个列表默认空，任一命中就隐藏标题。应用按日报中应用的完整名称匹配，忽略大小写。填入 Google Chrome 会隐藏整个浏览器的标题。只想排除个别站点时可以填写域名和标题关键词。
 - 关键词在本地按完整原始标题进行字面子串匹配，去掉配置项首尾空格，忽略大小写，不使用正则表达式。即使没有域名、域名属于其他网站或标题很长，命中任一关键词都会隐藏整条标题。例如“如何使用 Telegram”也会隐藏。关键词须为非空字符串。
 - 域名按完整标签边界匹配，包含子域名。`example.com` 匹配 `mail.example.com`，不匹配 `notexample.com`。前导 www. 按现有网站统计规则忽略。请勿填写网址、通配符、路径或端口。
 - 优先使用与前台活动关联的真实域名。同一条活动关联多个网站时，任一命中会隐藏整条标题。没有域名时，在本地检查常见浏览器标题中的站点后缀（如 YouTube、哔哩哔哩）或末尾域名。标题中没有可识别的来源时仍按普通标题处理。若要求某浏览器绝不返回标题，请排除该应用。
@@ -96,7 +96,7 @@ exclude_window_title_keywords = ["Telegram", "私人聊天"]
 
 ## 工具一览
 
-全部工具为只读（MCP `readOnlyHint=true`、`openWorldHint=false`），返回结构化 JSON。`get_data_range` 无参数，`get_daily_overview` 只需日期，其余工具均要求 `start`、`end`（本地时间，格式 `YYYY-MM-DD` 或 `YYYY-MM-DDTHH:MM:SS`，左闭右开 `[start, end)`，日期表示当天零点，不支持时区偏移）。
+全部工具为只读（MCP `readOnlyHint=true`、`openWorldHint=false`），返回结构化 JSON。`get_daily_overview` 只需日期，其余工具均要求 `start`、`end`（本地时间，格式 `YYYY-MM-DD` 或 `YYYY-MM-DDTHH:MM:SS`，左闭右开 `[start, end)`，日期表示当天零点，不支持时区偏移）。
 
 | 工具 | 额外参数 | 返回内容 | 适用场景 |
 |---|---|---|---|
@@ -104,13 +104,7 @@ exclude_window_title_keywords = ["Telegram", "私人聊天"]
 | `get_window_title_usage` | `application`、`tag`、`min_seconds`、`limit`、`offset` | 按应用和脱敏标题累计秒数，合并部分动态状态前缀 | 查主要任务 |
 | `get_browser_summary` | `limit` 默认 20 | browser 下的平台、页面及各来源秒数 | 上网分析 |
 | `get_activity_breakdown` | `group_by`、`limit`、`offset` | 按选定维度切分活跃时间 | 查看某类活动涉及哪些应用 |
-| `get_data_range` | 无 | 本地当前时间、各时间线最早开始/最晚结束、可用状态 | 查询前确认日期范围与数据源 |
 | `get_time_summary` | `bucket=auto/total/day/week/month/year` | 各桶与总计的活跃、离开、未覆盖秒数 | “昨天活跃多久”“按月统计过去一年” |
-| `get_application_usage` | `limit`、`offset` | 应用名、活跃秒数、占活跃时间比例 | 应用排行、两期应用对比 |
-| `get_website_usage` | `limit`、`offset` | 规范化域名、活跃秒数 | 网站使用排行 |
-| `get_document_usage` | `limit`、`offset` | 脱敏文件名、关联应用、活跃秒数、`uncertain` | 文档使用排行与关联应用 |
-| `get_tag_summary` | `limit`、`offset` | 有序标签组合、与活跃区间重合的秒数 | 标签时间分布 |
-| `get_activity_timeline` | `limit`、`offset` | 按时间升序的应用片段、起止、活跃秒数、文档/网站/标签线索、来源编号 | 还原某段时间在做什么 |
 | `search_activities` | `keyword`、`limit`、`offset` | 关键词命中的脱敏证据、`matched_fields`、时间、活跃秒数、来源编号 | 查找与项目名/文件名/域名/标签有关的记录 |
 
 分页约定：`limit` 默认 20、最大 100；`offset` 从 0 开始；分页工具返回：
@@ -125,7 +119,6 @@ exclude_window_title_keywords = ["Telegram", "私人聊天"]
 
 - `coverage.active_seconds` 为总活跃秒数，`application_seconds` 为能唯一归属到应用的秒数，`title_seconds` 为有可见标题的秒数。三者不能相加。`hourly_seconds` 从 0 点到 23 点排列。
 - `category_seconds` 是按正式标签切分的互斥统计。Work 和 Study 归入 work_study，Game 和 Entertainment 归入 entertainment_game，其他标签归入 other。跨类同时出现归入 mixed，没有正式标签归入 untagged。合计等于活跃秒数。自动标签补入正式标签后才参与统计，无法区分补填与手写标签。若标签线不可用，应结合警告说明分类缺失。
-- `get_tag_summary.coverage` 统计分页前的正式标签并集、未标记秒数、不同组合同时重叠的秒数。单个组合内部存在多个标签不会单独增加重叠秒数。
 - `browser.source_seconds` 包含 domain（实际域名）、window_title（标题后缀推断）、unknown（未识别）。三者合计为浏览器活跃时间。识别范围为常见浏览器名称或有关联网站的前台应用。推断支持哔哩哔哩、YouTube、芒果 TV、GitHub、知乎和中国知网。标题关闭时不推断。域名缺失不代表没有上网。
 - `applications`、`titles`、`documents`、`tag_sets`、`browser.platforms` 和 `browser.pages` 各自只取前 limit 条。日报文件排名排除常见资源管理器，按脱敏文件名与应用分组，同一应用下的同名文件可能合并。不要将页面、文件或标题排名当作完整覆盖。
 - 交叉统计示例为 `{"start":"2026-12-24","end":"2026-12-25","group_by":["tags","application"]}`。还支持 window_title、filename、website、platform 和 hour。tags 是当前时间片同时出现的标签集合，hour 表示本地小时，跨日会按小时合并。未知或有歧义的单值字段为 null。查询长时间段时建议先查时间汇总，再选取有代表性的日期深入分析。
@@ -166,11 +159,8 @@ exclude_window_title_keywords = ["Telegram", "私人聊天"]
 - **活跃与离开**：`ManicTime/ComputerUsage` 中 `IsActive=1` 为活跃、`0` 为离开。活跃时长为裁剪到 `[start, end)` 后活跃区间的**并集**；离开单独求并集；两者冲突时优先计活跃并返回 `active_away_conflict`；无记录时段单列为未覆盖，不算离开。
 - **未来时段**：不推断当前或未来时段；统计截止到当前时刻，在 `range.effective_end` 标明。当前/未来区间会带 `future_range`，完全未开始时带 `range_not_started`。
 - **交集**：应用、文档、网站、标签默认只计算与电脑活跃区间交集；同一分组先合并重叠再计秒；不同维度绝不相加。缺失活跃时间线时明确报 `data_source_unavailable`，不会误判为零。
-- **比例**：`get_application_usage` 的 `share_of_active` = 该应用活跃秒数 / 响应中的 `active_seconds_total`（分母）；分母为 0 时为 `null`。
 - **排序**：时长降序，同值按稳定键（应用名、域名、文件名、标签组合、时间与来源 ID）。
 - **时间桶**：`auto` 不超过 31 天按日、超过 31 天按月；`week` 以周一为起点；`day/week/month/year` 按自然边界切分，跨日/跨月/跨年活动先精确累计再展示。单次查询最多 400 个桶，超出报 `invalid_argument` 并提示改用更粗粒度。总计始终覆盖完整有效区间，分桶秒数之和与总计一致。
-- **标签**：按 `Ar_GroupListItem.DisplayOrder` 还原有序标签组合；不同组合可能同时覆盖同一时段，故各组合秒数不可直接相加（返回 `tag_combinations_may_overlap`）。
-- **关联**：文档/网站通过 `RelatedActivityId` 关联应用活动，并校验时间重叠；缺失、时间不一致或同一文件对应多个应用时保留记录并标 `uncertain=true`，不扩大时长。时间线中多个文档或标签只作为线索，不复制父活动时长。未知文档类型不计入文件或网站统计。
 - **动态映射**：通过 `Ar_Timeline.SchemaName` 动态解析 `ReportId`，不写死编号；同一 SchemaName 出现多条时间线时按歧义处理，相关工具返回 `data_source_unavailable`。
 - **搜索**：对应用名、脱敏文件名、规范化域名、标签名做字面子串匹配（支持中文与英文，英文大小写不敏感；`%`、`_`、引号等按字面处理，不是通配符）；空关键词报参数错误；在分页前完成过滤；结果按时间升序返回并带可追溯的 `source`（时间线、ReportId、ActivityId）。不同时间线证据可能重叠，秒数不可跨条相加。
 
@@ -186,7 +176,11 @@ exclude_window_title_keywords = ["Telegram", "私人聊天"]
 
 ## 给模型的使用建议
 
-推荐流程：先 `get_data_range` 确定可用日期 → 用 `get_time_summary` 看概览 → 用排名工具看结构 → 需要证据时再取 `get_activity_timeline` 或 `search_activities`。两期比较调用同一工具两次即可。
+自研服务在初始化说明中向 Agent 提供分工。两个服务同时接入后，可直接提问。客户端需把说明传给模型，实际工具选择由模型决定。
+
+- 日报、平台推断、脱敏标题归并、跨字段搜索、活跃区间切分与未覆盖时长用上表六个工具。
+- 普通应用、网站、文档、标签排行交给 manictime_official 的 get_group_summary，通用交叉统计用 get_combined_activity_summary，原始片段用 get_combined_activities，数据范围用 get_timelines。截图和标签管理由官方提供。
+- 混合问题按需组合。官方按日期查询时包含结束日，自研结束时间不包含在内。只读问题不写入，不用官方接口绕过脱敏。自研隐私设置仅对自研工具生效。
 
 - 日报/周报请区分：有直接记录的事实（应用、文件、网站、标签）、根据标题/文件名推测的活动、无法判断的成果。
 - 前台时长不等于工作成果或专注程度；标签组合和不同时间线证据存在重叠，不能直接相加。

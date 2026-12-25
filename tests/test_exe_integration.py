@@ -78,8 +78,8 @@ def test_exe_window_title_opt_in(tmp_path: Path) -> None:
         )
         async with Client(transport) as client:
             timeline = await client.call_tool(
-                "get_activity_timeline",
-                {"start": SAMPLE_START, "end": SAMPLE_END},
+                "get_activity_breakdown",
+                {"group_by": ["application", "window_title"], "start": SAMPLE_START, "end": SAMPLE_END},
             )
             search = await client.call_tool(
                 "search_activities",
@@ -129,7 +129,7 @@ def test_exe_privacy_and_logs_no_leak(tmp_path: Path) -> None:
         )
         async with Client(transport) as client:
             timeline = await client.call_tool(
-                "get_activity_timeline", {"start": start, "end": end}
+                "get_activity_breakdown", {"group_by": ["application", "window_title", "filename"], "start": start, "end": end}
             )
             search = await client.call_tool(
                 "search_activities",
@@ -151,7 +151,7 @@ def test_exe_privacy_and_logs_no_leak(tmp_path: Path) -> None:
     config_path.write_text(base_config + 'exclude_window_title_keywords = ["DOC.docx"]\n',
                            encoding="utf-8")
     filtered = asyncio.run(run())
-    assert "window_title" not in filtered["timeline"]["items"][0]
+    assert not filtered["timeline"]["items"][0].get("window_title")
     config_path.write_text(base_config, encoding="utf-8")
 
     with (exe_dir / "config.toml").open("a", encoding="utf-8") as config:
@@ -159,7 +159,7 @@ def test_exe_privacy_and_logs_no_leak(tmp_path: Path) -> None:
     filtered = asyncio.run(run())
     item = filtered["timeline"]["items"][0]
     assert item["application"] == "Editor"
-    assert "window_title" not in item
+    assert not item.get("window_title")
 
 
 def test_exe_ignores_cwd_config(tmp_path: Path) -> None:
@@ -176,7 +176,7 @@ def test_exe_ignores_cwd_config(tmp_path: Path) -> None:
             command=str(exe), args=[], cwd=str(cwd), keep_alive=False
         )
         async with Client(transport) as client:
-            result = await client.call_tool("get_data_range", {})
+            result = await client.call_tool("get_time_summary", {"start": SAMPLE_START, "end": SAMPLE_END})
             return result.data
 
     data = asyncio.run(run())
@@ -218,7 +218,7 @@ def test_exe_missing_database_reports_error_without_creating_file(tmp_path: Path
             command=str(exe), args=[], cwd=str(tmp_path), keep_alive=False
         )
         async with Client(transport) as client:
-            result = await client.call_tool("get_data_range", {})
+            result = await client.call_tool("get_time_summary", {"start": SAMPLE_START, "end": SAMPLE_END})
             return result.data
 
     data = asyncio.run(run())
@@ -246,12 +246,12 @@ def test_default_database_fallback_when_no_config() -> None:
                 command=str(exe), args=[], cwd=str(cwd), keep_alive=False
             )
             async with Client(transport) as client:
-                result = await client.call_tool("get_data_range", {})
+                result = await client.call_tool("get_time_summary", {"start": SAMPLE_START, "end": SAMPLE_END})
                 return result.data
 
         data = asyncio.run(run())
         assert data["ok"] is True
-        assert len(data["items"]) == 5
+        assert "active_seconds" in data["total"]
 
 
 def test_exe_protocol_clean_and_exit_on_stdin_close(tmp_path: Path) -> None:
@@ -280,7 +280,10 @@ def test_exe_protocol_clean_and_exit_on_stdin_close(tmp_path: Path) -> None:
         init_line = process.stdout.readline()
         init_message = json.loads(init_line)
         assert init_message["result"]["serverInfo"]["name"] == "ManicTime MCP"
-        assert init_message["result"]["serverInfo"]["version"] == "0.2.2"
+        instructions = init_message["result"]["instructions"]
+        assert "manictime_official" in instructions
+        assert all(name in instructions for name in EXPECTED_TOOLS)
+        assert init_message["result"]["serverInfo"]["version"] == "0.3.0"
 
         process.stdin.write(
             (json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"}) + "\n").encode(
@@ -344,7 +347,7 @@ def test_exe_two_clients_and_release_connections(tmp_path: Path) -> None:
                 assert second.data["total"]["active_seconds"] == 3000
 
             # 关闭第二个客户端后，第一个仍可查询
-            after_close = await client_one.call_tool("get_data_range", {})
+            after_close = await client_one.call_tool("get_time_summary", {"start": SAMPLE_START, "end": SAMPLE_END})
             assert after_close.data["ok"] is True
 
             # 查询完成后不持有数据库连接：应能立即取得排他锁

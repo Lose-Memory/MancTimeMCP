@@ -20,13 +20,7 @@ EXPECTED_TOOLS = {
     "get_browser_summary",
     "get_window_title_usage",
     "get_activity_breakdown",
-    "get_data_range",
     "get_time_summary",
-    "get_application_usage",
-    "get_website_usage",
-    "get_document_usage",
-    "get_tag_summary",
-    "get_activity_timeline",
     "search_activities",
 }
 ENTRY = Path(__file__).resolve().parent / "stdio_server_entry.py"
@@ -39,16 +33,10 @@ TOOL_CALLS: list[tuple[str, dict]] = [
     ("get_browser_summary", {"start": SAMPLE_START, "end": SAMPLE_END}),
     ("get_window_title_usage", {"start": SAMPLE_START, "end": SAMPLE_END}),
     ("get_activity_breakdown", {"start": SAMPLE_START, "end": SAMPLE_END, "group_by": ["tags"]}),
-    ("get_data_range", {}),
     (
         "get_time_summary",
         {"start": SAMPLE_START, "end": SAMPLE_END, "bucket": "total"},
     ),
-    ("get_application_usage", {"start": SAMPLE_START, "end": SAMPLE_END}),
-    ("get_website_usage", {"start": SAMPLE_START, "end": SAMPLE_END}),
-    ("get_document_usage", {"start": SAMPLE_START, "end": SAMPLE_END}),
-    ("get_tag_summary", {"start": SAMPLE_START, "end": SAMPLE_END}),
-    ("get_activity_timeline", {"start": SAMPLE_START, "end": SAMPLE_END}),
     (
         "search_activities",
         {"start": SAMPLE_START, "end": SAMPLE_END, "keyword": "docx"},
@@ -113,8 +101,6 @@ def _assert_contract(tools: list, results: dict[str, dict]) -> None:
         assert tool.annotations.open_world_hint is False
 
     tools_by_name = {tool.name: tool for tool in tools}
-    range_schema = tools_by_name["get_data_range"].input_schema
-    assert range_schema.get("properties", {}) == {}
     summary_schema = tools_by_name["get_time_summary"].input_schema
     assert set(summary_schema["required"]) == {"start", "end"}
     assert summary_schema["properties"]["bucket"]["default"] == "auto"
@@ -122,21 +108,6 @@ def _assert_contract(tools: list, results: dict[str, dict]) -> None:
     assert set(search_schema["required"]) == {"start", "end", "keyword"}
     assert search_schema["properties"]["limit"]["default"] == 20
     assert search_schema["properties"]["offset"]["default"] == 0
-    for tool_name in (
-        "get_application_usage",
-        "get_website_usage",
-        "get_document_usage",
-        "get_tag_summary",
-        "get_activity_timeline",
-    ):
-        schema = tools_by_name[tool_name].input_schema
-        assert set(schema["required"]) == {"start", "end"}
-        assert schema["properties"]["limit"]["default"] == 20
-        assert schema["properties"]["offset"]["default"] == 0
-
-    data_range = results["get_data_range"]
-    assert data_range["ok"] is True
-    assert len(data_range["items"]) == 5
     summary = results["get_time_summary"]
     assert summary["ok"] is True
     assert summary["total"] == {
@@ -144,16 +115,6 @@ def _assert_contract(tools: list, results: dict[str, dict]) -> None:
         "away_seconds": 600,
         "uncovered_seconds": 0,
     }
-    apps = results["get_application_usage"]
-    assert apps["items"] == [
-        {"application": "A", "active_seconds": 1500, "share_of_active": 0.5}
-    ]
-    documents = results["get_document_usage"]
-    assert documents["items"][0]["filename"] == "D.docx"
-    tags = results["get_tag_summary"]
-    assert tags["items"][0]["tags"] == ["T"]
-    timeline = results["get_activity_timeline"]
-    assert timeline["items"][0]["documents"] == ["D.docx"]
     search = results["search_activities"]
     assert search["items"][0]["document"] == "D.docx"
     assert search["items"][0]["source"]["timeline"] == "documents"
