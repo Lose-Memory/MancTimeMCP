@@ -1,5 +1,11 @@
 # ManicTime MCP 测试报告
 
+## 0.2.1 标题排除验证
+
+- 全套测试 70 项通过，隔离账户因缺少默认数据库跳过 1 项。在实际 Windows 用户环境补跑默认路径测试通过，共 71 项。
+- 合成数据验证应用名精确匹配、子域名边界、真实域名优先、无域名时的标题后缀推断、列表格式校验。时间线、搜索、日报、浏览器摘要、标题排名和交叉统计均验证了隐藏与保留两类样例。
+- 在 EXE 集成测试中修改临时配置并重新启动，验证被排除应用仍返回应用名，标题字段消失。无法识别来源的浏览器标题不保证命中网站排除规则。
+
 ## 0.2.0 验证记录（2026-12-25）
 
 - 通过 `uv run --offline --no-sync --cache-dir tmp/uv-cache python -m pytest -q --basetemp=tmp/pytest-local` 运行全套测试，65 项通过，1 项因隔离账户无默认数据库而跳过。在实际 Windows 用户环境单独复测 `tests/test_exe_integration.py::test_default_database_fallback_when_no_config` 通过。共 66 项。

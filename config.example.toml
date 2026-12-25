@@ -14,3 +14,10 @@
 # 只有在本文件显式设为 true 时，才会返回经过脱敏的窗口标题摘要
 # （去除完整路径、URL 参数、账号、令牌等，并限制长度）。
 include_window_titles = false
+
+# 只隐藏标题，保留使用时长。将下方空数组替换成相应示例即可使用。
+# 应用名按 ManicTime 应用列表完整匹配，不区分大小写。示例 ["Weixin", "Windows Terminal"]
+exclude_window_title_apps = []
+# 填写域名，不带协议和路径，包含其子域名。示例 ["youtube.com", "example.com"]
+# 缺少域名记录时仅能按可识别的浏览器标题推断，无法保证屏蔽所有页面。
+exclude_window_title_domains = []
