@@ -55,11 +55,12 @@ def title_expression(db, info, settings, rc, app_groups):
 
     if domains and timeline_status(info, "documents")[0]:
         # 检查整条前台记录的关联域名，避免用更窄的查询时间绕过排除。
+        # 固定网站记录在前，按应用主键查找，避免每条前台活动都扫描文档时间索引。
         rows = db.execute(
-            "SELECT d.RelatedActivityId, g.Name FROM Ar_Activity a "
-            "JOIN Ar_Activity d ON d.ReportId=? AND d.RelatedActivityId=a.ActivityId "
+            "SELECT d.RelatedActivityId, g.Name FROM Ar_Activity d "
             "JOIN Ar_Group g ON g.ReportId=d.ReportId AND g.GroupId=d.GroupId "
-            "WHERE a.ReportId=? AND a.StartLocalTime < ? AND a.EndLocalTime > ? "
+            "CROSS JOIN Ar_Activity a ON a.ActivityId=d.RelatedActivityId "
+            "WHERE d.ReportId=? AND a.ReportId=? AND a.StartLocalTime < ? AND a.EndLocalTime > ? "
             "AND d.StartLocalTime < a.EndLocalTime AND d.EndLocalTime > a.StartLocalTime "
             "AND g.GroupType='ManicTime/WebSites'",
             (info.timelines["documents"][0], info.timelines["applications"][0],

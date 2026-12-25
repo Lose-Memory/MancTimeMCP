@@ -66,6 +66,27 @@ exclude_window_title_keywords = [" Telegram ", "私人聊天"]
         assert "PUBLIC" in text
 
 
+def test_keyword_only_without_site_rules(tmp_path):
+    db = SynthBuilder(tmp_path / "keyword.db")
+    db.add_all_timelines()
+    db.add_app_group(1, "Editor")
+    start, end = DAY + " 09:00:00", DAY + " 09:01:00"
+    db.add_active(start, end)
+    db.add_activity("applications", start, end, group_id=1, name="private.chat - Editor")
+    config = tmp_path / "config.toml"
+    db.build()
+    config.write_text("""[database]
+path = 'keyword.db'
+[privacy]
+include_window_titles = true
+exclude_window_title_keywords = ["PRIVATE.chat"]
+""", encoding="utf-8")
+    api = ReportService(load_settings(config), clock=lambda: datetime(2026, 12, 26))
+    item = api.get_activity_timeline(DAY, END)["items"][0]
+    assert "window_title" not in item
+    assert item["active_seconds"] == 60
+
+
 @pytest.mark.parametrize("setting", [
     'exclude_window_title_keywords = ["  "]',
     'exclude_window_title_keywords = "Telegram"',
