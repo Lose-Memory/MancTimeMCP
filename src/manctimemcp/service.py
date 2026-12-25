@@ -10,6 +10,7 @@ from datetime import datetime
 from typing import Any
 
 from .config import Settings
+from .partition import tag_coverage
 from .db import (
     TIMELINE_LABELS,
     TIMELINE_SPECS,
@@ -947,6 +948,7 @@ class ManicTimeService:
 
         page, pagination = _paginate(items, limit, offset)
         result = self._base_result(rc, page, warnings)
+        result["coverage"] = tag_coverage(intervals_by_tags, active_ctx.active_seconds)
         result["pagination"] = pagination
         return result
 
