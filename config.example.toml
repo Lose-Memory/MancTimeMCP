@@ -1,0 +1,16 @@
+# ManicTime MCP 可选配置文件示例。
+# 复制本文件为 config.toml，并放到 ManicTimeMCP.exe 所在目录（与 EXE 同级）。
+# 不存在 config.toml 时使用默认设置；配置定位不依赖客户端工作目录。
+
+[database]
+# 省略 path 时读取默认数据库：
+#   %LOCALAPPDATA%\Finkit\ManicTime\ManicTimeReports.db
+# 如数据库位于其他位置，请填写绝对路径（支持空格与中文）。
+# 单引号 TOML 字符串不会解析反斜杠，适合直接填写 Windows 路径。
+# path = 'C:\Users\YourName\AppData\Local\Finkit\ManicTime\ManicTimeReports.db'
+
+[privacy]
+# 默认 false：隐藏窗口标题，工具参数无法绕过。
+# 只有在本文件显式设为 true 时，才会返回经过脱敏的窗口标题摘要
+# （去除完整路径、URL 参数、账号、令牌等，并限制长度）。
+include_window_titles = false

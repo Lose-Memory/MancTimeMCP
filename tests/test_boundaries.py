@@ -93,6 +93,39 @@ def test_cross_midnight_split_by_day(cross_midnight_db: Path, service_factory) -
     assert month["items"][0]["uncovered_seconds"] == 2677800
 
 
+def test_year_buckets_sum_to_total(tmp_path: Path, service_factory) -> None:
+    builder = SynthBuilder(tmp_path / "year.db")
+    builder.add_all_timelines()
+    builder.add_active("2025-12-31 23:50:00", "2026-01-01 00:10:00")
+    builder.add_active("2026-06-01 10:00:00", "2026-06-01 11:00:00")
+    builder.add_away("2026-12-31 23:00:00", "2026-12-31 23:30:00")
+    db_path = builder.build()
+    service = service_factory(db_path, now=datetime(2027, 1, 2, 0, 0, 0))
+    result = service.get_time_summary("2025-01-01", "2027-01-01", "year")
+    assert [(item["start"][:4], item["end"][:4]) for item in result["items"]] == [
+        ("2025", "2026"),
+        ("2026", "2027"),
+    ]
+    assert [item["active_seconds"] for item in result["items"]] == [600, 4200]
+    assert [item["away_seconds"] for item in result["items"]] == [0, 1800]
+    assert result["total"] == {
+        "active_seconds": 4800,
+        "away_seconds": 1800,
+        "uncovered_seconds": 63065400,
+    }
+    assert sum(item["active_seconds"] for item in result["items"]) == result["total"]["active_seconds"]
+    assert sum(item["away_seconds"] for item in result["items"]) == result["total"]["away_seconds"]
+    assert (
+        sum(item["uncovered_seconds"] for item in result["items"])
+        == result["total"]["uncovered_seconds"]
+    )
+
+    monthly = service.get_time_summary("2025-01-01", "2027-01-01", "month")
+    assert len(monthly["items"]) == 24
+    assert sum(item["active_seconds"] for item in monthly["items"]) == 4800
+    assert sum(item["uncovered_seconds"] for item in monthly["items"]) == 63065400
+
+
 def test_changed_report_ids(tmp_path: Path, service_factory) -> None:
     custom = {
         "tags": 11,

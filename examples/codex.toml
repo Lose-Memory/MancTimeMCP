@@ -1,0 +1,4 @@
+# 直接复制到 Codex 配置中的 MCP 服务片段（请勿整体覆盖原配置）。
+# 若把 EXE 移到其他位置，请同步修改 command 为新的绝对路径。
+[mcp_servers.manictime]
+command = 'E:\OTHERS\Python\MancTimeMCP\dist\ManicTimeMCP.exe'

@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "manictime": {
+      "command": "E:\\OTHERS\\Python\\MancTimeMCP\\dist\\ManicTimeMCP.exe",
+      "args": []
+    }
+  }
+}
