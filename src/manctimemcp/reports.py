@@ -16,42 +16,16 @@ from .sanitize import (
     sanitize_window_title,
 )
 from .service import (
-    ManicTimeService, _load_tag_lists, _paginate, _validate_pagination, _warn,
+    ManicTimeService, _load_groups, _load_tag_lists, _paginate, _validate_pagination, _warn,
 )
 from .timeutil import parse_db_time, parse_input_datetime
+from .title_privacy import BROWSERS, platform_for, title_expression
 
-BROWSERS = {
-    "google chrome", "chrome", "microsoft edge", "msedge", "firefox", "mozilla firefox",
-    "brave", "opera", "vivaldi", "arc", "chromium", "360安全浏览器", "qq浏览器",
-}
-PLATFORMS = {
-    "Bilibili": ("bilibili.com", "哔哩哔哩|bilibili"),
-    "YouTube": ("youtube.com", "youtube"),
-    "芒果TV": ("mgtv.com", "芒果tv"),
-    "GitHub": ("github.com", "github"),
-    "知乎": ("zhihu.com", "知乎"),
-    "中国知网": ("cnki.net", "中国知网"),
-}
 CATEGORIES = {
     "work": "work_study", "study": "work_study",
     "entertainment": "entertainment_game", "game": "entertainment_game",
 }
 DIMENSIONS = ("application", "tags", "window_title", "filename", "website", "platform", "hour")
-
-
-def platform_for(domain, title):
-    if domain:
-        for platform, (host, _) in PLATFORMS.items():
-            if domain == host or domain.endswith("." + host):
-                return platform
-        return domain
-    # 只匹配站点后缀，避免把标题正文中提到的其他网站当作来源。
-    if title:
-        page = re.sub(r"\s+[-–—]\s+(Google Chrome|Microsoft Edge|Mozilla Firefox)$", "", title, flags=re.I)
-        for platform, (_, marker) in PLATFORMS.items():
-            if re.search(rf"(?:^|[\s_·|—-])(?:{marker})(?:-天生青春.*)?$", page, re.I):
-                return platform
-    return None
 
 
 def _rank(counter, fields, limit=None):
@@ -81,9 +55,9 @@ class ReportService(ManicTimeService):
         rid = require_timeline_report_id(info, kind)
         is_tag = kind == "tags"
         mapping = _load_tag_lists(db, rid) if is_tag else {}
-        name = "a.Name" if info.has_column("Ar_Activity", "Name") and (
-            is_tag or (kind == "applications" and self._settings.include_window_titles)
-        ) else "NULL"
+        name = "a.Name" if is_tag and info.has_column("Ar_Activity", "Name") else "NULL"
+        if kind == "applications":
+            name = title_expression(db, info, self._settings, rc, _load_groups(db, info, rid))
         group = "NULL" if is_tag else "g.Name"
         group_type = "g.GroupType" if kind == "documents" else "NULL"
         join = "" if is_tag else "LEFT JOIN Ar_Group g ON g.ReportId=a.ReportId AND g.GroupId=a.GroupId"

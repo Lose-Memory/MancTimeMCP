@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .errors import ConfigError
+from .sanitize import normalize_domain
 
 DEFAULT_RELATIVE_DB = Path("Finkit") / "ManicTime" / "ManicTimeReports.db"
 
@@ -22,6 +23,24 @@ DEFAULT_RELATIVE_DB = Path("Finkit") / "ManicTime" / "ManicTimeReports.db"
 class Settings:
     db_path: Path
     include_window_titles: bool = False
+    exclude_window_title_apps: tuple[str, ...] = ()
+    exclude_window_title_domains: tuple[str, ...] = ()
+
+
+def _exclusions(privacy: dict, key: str) -> tuple[str, ...]:
+    values = privacy.get(key, [])
+    if not isinstance(values, list) or any(not isinstance(v, str) or not v.strip() for v in values):
+        raise ConfigError(f"privacy.{key} 必须是非空字符串组成的数组。")
+    if key == "exclude_window_title_apps":
+        return tuple(v.strip().casefold() for v in values)
+    domains = []
+    for value in values:
+        host = value.strip()
+        domain = normalize_domain(host)
+        if not domain or any(c in host for c in "/\\?#@:"):
+            raise ConfigError(f"privacy.{key} 仅支持域名，例如 example.com。")
+        domains.append(domain)
+    return tuple(domains)
 
 
 def app_dir() -> Path:
@@ -47,6 +66,7 @@ def load_settings(config_file: Path | None = None) -> Settings:
     path = config_file if config_file is not None else config_file_path()
     db_path = default_db_path()
     include_window_titles = False
+    privacy = {}
 
     if path.is_file():
         try:
@@ -78,4 +98,6 @@ def load_settings(config_file: Path | None = None) -> Settings:
     return Settings(
         db_path=db_path.resolve() if db_path.is_absolute() else db_path,
         include_window_titles=include_window_titles,
+        exclude_window_title_apps=_exclusions(privacy, "exclude_window_title_apps"),
+        exclude_window_title_domains=_exclusions(privacy, "exclude_window_title_domains"),
     )

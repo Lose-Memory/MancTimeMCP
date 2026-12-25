@@ -11,6 +11,7 @@ from typing import Any
 
 from .config import Settings
 from .partition import tag_coverage
+from .title_privacy import title_expression
 from .db import (
     TIMELINE_LABELS,
     TIMELINE_SPECS,
@@ -994,9 +995,7 @@ class ManicTimeService:
                     (report_id, rc.effective_end_text, rc.start_text),
                 ).fetchone()
                 total = int(count_row[0]) if count_row is not None else 0
-                name_expr = (
-                    "a.Name" if info.has_column("Ar_Activity", "Name") else "''"
-                )
+                name_expr = title_expression(connection, info, self._settings, rc, apps_groups)
                 rows = connection.execute(
                     f"SELECT a.ActivityId, a.GroupId, {name_expr}, "
                     "a.StartLocalTime, a.EndLocalTime FROM Ar_Activity a "
@@ -1259,7 +1258,7 @@ class ManicTimeService:
             if rc.effective_end_s > rc.start_s:
                 # 应用名称与（可选）窗口标题
                 candidates: dict[int, tuple[str | None, str | None, str | None, str | None]] = {}
-                name_expr = "a.Name" if has_name_column else "''"
+                name_expr = title_expression(connection, info, self._settings, rc, app_groups)
                 rows = connection.execute(
                     "SELECT a.ActivityId, g.Name, "
                     f"{name_expr}, a.StartLocalTime, a.EndLocalTime "
@@ -1278,11 +1277,11 @@ class ManicTimeService:
                     )
                 if include_titles and has_name_column:
                     rows = connection.execute(
-                        "SELECT a.ActivityId, g.Name, a.Name, a.StartLocalTime, a.EndLocalTime "
+                        f"SELECT a.ActivityId, g.Name, {name_expr}, a.StartLocalTime, a.EndLocalTime "
                         "FROM Ar_Activity a LEFT JOIN Ar_Group g "
                         "ON g.ReportId = a.ReportId AND g.GroupId = a.GroupId "
                         "WHERE a.ReportId = ? AND a.StartLocalTime < ? AND a.EndLocalTime > ? "
-                        "AND instr(lower(a.Name), lower(?)) > 0",
+                        f"AND instr(lower({name_expr}), lower(?)) > 0",
                         (apps_report_id, rc.effective_end_text, rc.start_text, query),
                     ).fetchall()
                     for activity_id, group_name, raw_title, start_text, end_text in rows:
