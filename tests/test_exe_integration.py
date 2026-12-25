@@ -265,7 +265,7 @@ def test_exe_protocol_clean_and_exit_on_stdin_close(tmp_path: Path) -> None:
         init_line = process.stdout.readline()
         init_message = json.loads(init_line)
         assert init_message["result"]["serverInfo"]["name"] == "ManicTime MCP"
-        assert init_message["result"]["serverInfo"]["version"] == "0.1.0"
+        assert init_message["result"]["serverInfo"]["version"] == "0.2.0"
 
         process.stdin.write(
             (json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"}) + "\n").encode(

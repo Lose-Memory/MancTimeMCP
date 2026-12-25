@@ -16,6 +16,10 @@ from manctimemcp.server import create_server
 from synth import fixed_sample_builder
 
 EXPECTED_TOOLS = {
+    "get_daily_overview",
+    "get_browser_summary",
+    "get_window_title_usage",
+    "get_activity_breakdown",
     "get_data_range",
     "get_time_summary",
     "get_application_usage",
@@ -31,6 +35,10 @@ SAMPLE_START = "2026-12-24T09:00:00"
 SAMPLE_END = "2026-12-24T10:00:00"
 
 TOOL_CALLS: list[tuple[str, dict]] = [
+    ("get_daily_overview", {"date": "2026-12-24"}),
+    ("get_browser_summary", {"start": SAMPLE_START, "end": SAMPLE_END}),
+    ("get_window_title_usage", {"start": SAMPLE_START, "end": SAMPLE_END}),
+    ("get_activity_breakdown", {"start": SAMPLE_START, "end": SAMPLE_END, "group_by": ["tags"]}),
     ("get_data_range", {}),
     (
         "get_time_summary",
@@ -91,6 +99,10 @@ async def _list_and_call_stdio(db_path: Path) -> tuple[list, dict[str, dict]]:
 def _assert_contract(tools: list, results: dict[str, dict]) -> None:
     names = {tool.name for tool in tools}
     assert names == EXPECTED_TOOLS
+    assert results["get_daily_overview"]["ok"]
+    assert "browser" in results["get_browser_summary"]
+    assert results["get_window_title_usage"]["ok"]
+    assert sum(row["active_seconds"] for row in results["get_activity_breakdown"]["items"]) == 3000
     for tool in tools:
         description = tool.description or ""
         for keyword in ("输入", "统计口径", "隐私限制", "适用场景"):
