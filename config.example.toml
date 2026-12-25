@@ -21,3 +21,5 @@ exclude_window_title_apps = []
 # 填写域名，不带协议和路径，包含其子域名。示例 ["youtube.com", "example.com"]
 # 缺少域名记录时仅能按可识别的浏览器标题推断，无法保证屏蔽所有页面。
 exclude_window_title_domains = []
+# 标题中包含任一关键词就隐藏整条标题，不区分大小写。示例 ["Telegram", "私人聊天"]
+exclude_window_title_keywords = []

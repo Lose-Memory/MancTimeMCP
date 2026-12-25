@@ -146,6 +146,14 @@ def test_exe_privacy_and_logs_no_leak(tmp_path: Path) -> None:
     assert "doc.docx" in response_text
     assert result["search"]["items"] == []
 
+    config_path = exe_dir / "config.toml"
+    base_config = config_path.read_text(encoding="utf-8")
+    config_path.write_text(base_config + 'exclude_window_title_keywords = ["DOC.docx"]\n',
+                           encoding="utf-8")
+    filtered = asyncio.run(run())
+    assert "window_title" not in filtered["timeline"]["items"][0]
+    config_path.write_text(base_config, encoding="utf-8")
+
     with (exe_dir / "config.toml").open("a", encoding="utf-8") as config:
         config.write('exclude_window_title_apps = ["Editor"]\n')
     filtered = asyncio.run(run())
@@ -272,7 +280,7 @@ def test_exe_protocol_clean_and_exit_on_stdin_close(tmp_path: Path) -> None:
         init_line = process.stdout.readline()
         init_message = json.loads(init_line)
         assert init_message["result"]["serverInfo"]["name"] == "ManicTime MCP"
-        assert init_message["result"]["serverInfo"]["version"] == "0.2.1"
+        assert init_message["result"]["serverInfo"]["version"] == "0.2.2"
 
         process.stdin.write(
             (json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"}) + "\n").encode(

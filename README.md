@@ -69,13 +69,14 @@ path = 'C:\Users\YourName\AppData\Local\Finkit\ManicTime\ManicTimeReports.db'
 include_window_titles = false
 exclude_window_title_apps = []
 exclude_window_title_domains = []
+exclude_window_title_keywords = []
 ```
 
 - `database.path` 支持含空格与中文的路径；相对路径按 `config.toml` 所在目录解析，建议直接写绝对路径。
 - `privacy.include_window_titles = true` 时，才会返回经过脱敏的窗口标题摘要（去除完整路径、URL 参数、账号、邮箱、Bearer/令牌样式串并限制长度），且密码管理器等敏感应用永不返回标题。
 - 配置文件格式错误时，服务在启动阶段向 stderr 输出“配置错误”并以退出码 2 结束。
 
-### 仅隐藏指定应用或网站的标题
+### 按应用、域名或关键词隐藏标题
 
 在 EXE 同级的 `config.toml` 中修改已有的 `[privacy]` 段。下面示例隐藏微信、终端、YouTube 和指定网站的标题。保存后重启 MCP 进程或重新连接客户端。
 
@@ -84,9 +85,11 @@ exclude_window_title_domains = []
 include_window_titles = true
 exclude_window_title_apps = ["Weixin", "Windows Terminal"]
 exclude_window_title_domains = ["youtube.com", "example.com"]
+exclude_window_title_keywords = ["Telegram", "私人聊天"]
 ```
 
-- 两个列表默认空，任一命中就隐藏标题。应用按 `get_application_usage` 返回的完整名称匹配，忽略大小写。填入 Google Chrome 会隐藏整个浏览器的标题。只想排除个别站点时只填域名列表。
+- 三个列表默认空，任一命中就隐藏标题。应用按 `get_application_usage` 返回的完整名称匹配，忽略大小写。填入 Google Chrome 会隐藏整个浏览器的标题。只想排除个别站点时可以填写域名和标题关键词。
+- 关键词在本地按完整原始标题进行字面子串匹配，去掉配置项首尾空格，忽略大小写，不使用正则表达式。即使没有域名、域名属于其他网站或标题很长，命中任一关键词都会隐藏整条标题。例如“如何使用 Telegram”也会隐藏。关键词须为非空字符串。
 - 域名按完整标签边界匹配，包含子域名。`example.com` 匹配 `mail.example.com`，不匹配 `notexample.com`。前导 www. 按现有网站统计规则忽略。请勿填写网址、通配符、路径或端口。
 - 优先使用与前台活动关联的真实域名。同一条活动关联多个网站时，任一命中会隐藏整条标题。没有域名时，在本地检查常见浏览器标题中的站点后缀（如 YouTube、哔哩哔哩）或末尾域名。标题中没有可识别的来源时仍按普通标题处理。若要求某浏览器绝不返回标题，请排除该应用。
 - 过滤涵盖时间线、搜索、窗口排名、日报、浏览器摘要及交叉统计。保留独立记录的应用、域名、文件名、标签和时长。此设置不影响 ManicTime 原始记录。总开关关闭或内置敏感应用的标题不会因列表为空而开放。

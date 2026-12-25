@@ -16,7 +16,7 @@ from .reports import ReportService
 from .service import DEFAULT_LIMIT
 
 LOGGER = logging.getLogger("manctimemcp")
-SERVER_VERSION = "0.2.1"
+SERVER_VERSION = "0.2.2"
 
 StartArg = Annotated[
     str,
