@@ -1,5 +1,14 @@
 # ManicTime MCP 测试报告
 
+## 0.2.0 验证记录（2026-12-25）
+
+- 通过 `uv run --offline --no-sync --cache-dir tmp/uv-cache python -m pytest -q --basetemp=tmp/pytest-local` 运行全套测试，65 项通过，1 项因隔离账户无默认数据库而跳过。在实际 Windows 用户环境单独复测 `tests/test_exe_integration.py::test_default_database_fallback_when_no_config` 通过。共 66 项。
+- 源码与单文件 EXE 均通过 stdio 客户端验证 12 个工具。新增用例涵盖同类标签重叠、跨类混合、自动标签不计入正式标签、离开时间裁剪、跨小时、标题开关、敏感应用、域名优先和标题过滤。
+- 通过独立客户端调用打包后的程序，只读核对一个已结束的真实自然日。日报五类秒数、24 小时分布、按标签集合交叉统计合计均与原时间汇总一致。未标记秒数与正式标签覆盖率一致，浏览器总秒数与独立浏览器汇总一致。未保存个人明细。
+- 本轮未验证运行中的 Codex 会话热更新、ManicTime 界面逐项对照、全年新工具性能或自动标签规则的存储机制。下方为旧版历史记录。
+
+## 0.1.0 历史记录
+
 - 测试日期：2026-12-25
 - 测试对象：`ManicTime MCP` 0.1.0（源码模式与 `dist\ManicTimeMCP.exe`）
 - 测试平台：Windows 11 Pro for Workstations 10.0.26300（x64），本机 ManicTime 2025.1.1.0

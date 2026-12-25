@@ -75,10 +75,14 @@ include_window_titles = false
 
 ## 工具一览
 
-全部工具为只读（MCP `readOnlyHint=true`、`openWorldHint=false`），返回结构化 JSON。除 `get_data_range` 外均要求 `start`、`end`（本地时间，格式 `YYYY-MM-DD` 或 `YYYY-MM-DDTHH:MM:SS`，左闭右开 `[start, end)`，日期表示当天零点，不支持时区偏移）。
+全部工具为只读（MCP `readOnlyHint=true`、`openWorldHint=false`），返回结构化 JSON。`get_data_range` 无参数，`get_daily_overview` 只需日期，其余工具均要求 `start`、`end`（本地时间，格式 `YYYY-MM-DD` 或 `YYYY-MM-DDTHH:MM:SS`，左闭右开 `[start, end)`，日期表示当天零点，不支持时区偏移）。
 
 | 工具 | 额外参数 | 返回内容 | 适用场景 |
 |---|---|---|---|
+| `get_daily_overview` | `date`、`limit` 默认 10 | 互斥分类、活跃覆盖、逐小时分布、应用、文件、标题、浏览器及标签排名 | 一次获取日报证据 |
+| `get_window_title_usage` | `application`、`tag`、`min_seconds`、`limit`、`offset` | 按应用和脱敏标题累计秒数，合并部分动态状态前缀 | 查主要任务 |
+| `get_browser_summary` | `limit` 默认 20 | browser 下的平台、页面及各来源秒数 | 上网分析 |
+| `get_activity_breakdown` | `group_by`、`limit`、`offset` | 按选定维度切分活跃时间 | 查看某类活动涉及哪些应用 |
 | `get_data_range` | 无 | 本地当前时间、各时间线最早开始/最晚结束、可用状态 | 查询前确认日期范围与数据源 |
 | `get_time_summary` | `bucket=auto/total/day/week/month/year` | 各桶与总计的活跃、离开、未覆盖秒数 | “昨天活跃多久”“按月统计过去一年” |
 | `get_application_usage` | `limit`、`offset` | 应用名、活跃秒数、占活跃时间比例 | 应用排行、两期应用对比 |
@@ -93,6 +97,17 @@ include_window_titles = false
 ```json
 {"pagination": {"limit": 20, "offset": 0, "total": 35, "has_more": true, "next_offset": 20}}
 ```
+
+### 如何生成日报
+
+先调用 `get_daily_overview({"date":"2026-12-24"})`。建议只输出活跃总时长、工作学习与娱乐分配、两三件主要活动和主要上网内容。需要追问时再展开明细。
+
+- `coverage.active_seconds` 为总活跃秒数，`application_seconds` 为能唯一归属到应用的秒数，`title_seconds` 为有可见标题的秒数。三者不能相加。`hourly_seconds` 从 0 点到 23 点排列。
+- `category_seconds` 是按正式标签切分的互斥统计。Work 和 Study 归入 work_study，Game 和 Entertainment 归入 entertainment_game，其他标签归入 other。跨类同时出现归入 mixed，没有正式标签归入 untagged。合计等于活跃秒数。自动标签补入正式标签后才参与统计，无法区分补填与手写标签。若标签线不可用，应结合警告说明分类缺失。
+- `get_tag_summary.coverage` 统计分页前的正式标签并集、未标记秒数、不同组合同时重叠的秒数。单个组合内部存在多个标签不会单独增加重叠秒数。
+- `browser.source_seconds` 包含 domain（实际域名）、window_title（标题后缀推断）、unknown（未识别）。三者合计为浏览器活跃时间。识别范围为常见浏览器名称或有关联网站的前台应用。推断支持哔哩哔哩、YouTube、芒果 TV、GitHub、知乎和中国知网。标题关闭时不推断。域名缺失不代表没有上网。
+- `applications`、`titles`、`documents`、`tag_sets`、`browser.platforms` 和 `browser.pages` 各自只取前 limit 条。日报文件排名排除常见资源管理器，按脱敏文件名与应用分组，同一应用下的同名文件可能合并。不要将页面、文件或标题排名当作完整覆盖。
+- 交叉统计示例为 `{"start":"2026-12-24","end":"2026-12-25","group_by":["tags","application"]}`。还支持 window_title、filename、website、platform 和 hour。tags 是当前时间片同时出现的标签集合，hour 表示本地小时，跨日会按小时合并。未知或有歧义的单值字段为 null。查询长时间段时建议先查时间汇总，再选取有代表性的日期深入分析。
 
 ### 响应字段
 
@@ -166,7 +181,7 @@ include_window_titles = false
 ## 已知限制
 
 - 时间为本机本地时钟时间，不处理跨时区；夏令时切换仅能提示，不重建实际经过时间。
-- 第一版不依赖 `ManicTime/AutoTags`（本机抽查为空）。
+- 分类不读取 `ManicTime/AutoTags` 的活动，数据范围工具仍会检查其可用状态。
 - 未使用 `Ar_ApplicationByDay` 等预聚合表；长跨度应用排行或常见词搜索（整年约 36 万条应用记录）在本机约 1.2–1.4 秒，其余日/月/年汇总与时间线多为毫秒级到百毫秒级。
 - 无法自动核对 ManicTime 界面显示值；数据库口径核对见 `TEST_REPORT.md`，界面核对待核验。
 - 实际第三方 AI 客户端（Codex、Claude Desktop 等）接入需用户按上述片段配置；本次仅通过官方 MCP 客户端与原始 JSON-RPC stdio 实测，未修改任何现有客户端设置。
@@ -208,6 +223,8 @@ MancTimeMCP/
 │  ├─ config.py         config.toml 定位与加载
 │  ├─ db.py             只读 SQLite 连接、结构检查、时间线映射
 │  ├─ service.py        8 个工具的核心查询与统计
+│  ├─ reports.py        日报、浏览器、标题与交叉统计
+│  ├─ partition.py      活跃时间切分与标签覆盖率
 │  ├─ server.py         FastMCP 工具注册与中文说明
 │  ├─ intervals.py      半开区间并集/交集/差集与二分查询
 │  ├─ timeutil.py       本地时间解析、自然桶、DST 检测
