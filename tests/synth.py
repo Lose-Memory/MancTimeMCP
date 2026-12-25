@@ -213,9 +213,11 @@ class SynthBuilder:
         return self.path
 
 
-def fixed_sample_builder(path: Path) -> SynthBuilder:
+def fixed_sample_builder(
+    path: Path, report_ids: dict[str, int] | None = None
+) -> SynthBuilder:
     """执行书第 7 节固定样例。"""
-    builder = SynthBuilder(path)
+    builder = SynthBuilder(path, report_ids)
     builder.add_all_timelines()
     builder.add_app_group(10, "A")
     builder.add_file_group(20, "D.docx")
